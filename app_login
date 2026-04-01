@@ -1,0 +1,85 @@
+from flask import Flask, request, redirect, url_for, render_template_string
+
+app = Flask(__name__)
+USER_FILE = "users.txt"
+
+# HTML templates inside Python
+register_html = """
+<!DOCTYPE html>
+<html>
+<head><title>Register</title></head>
+<body>
+    <h2>Register</h2>
+    <form method="POST">
+        <label>Username:</label>
+        <input type="text" name="username" required><br><br>
+        <label>Password:</label>
+        <input type="password" name="password" required><br><br>
+        <button type="submit">Register</button>
+    </form>
+    <p>Already registered? <a href="/login">Login here</a></p>
+</body>
+</html>
+"""
+
+login_html = """
+<!DOCTYPE html>
+<html>
+<head><title>Login</title></head>
+<body>
+    <h2>Login</h2>
+    <form method="POST">
+        <label>Username:</label>
+        <input type="text" name="username" required><br><br>
+        <label>Password:</label>
+        <input type="password" name="password" required><br><br>
+        <button type="submit">Login</button>
+    </form>
+    <p>New user? <a href="/register">Register here</a></p>
+</body>
+</html>
+"""
+
+# Helper functions
+def save_user(username, password):
+    with open(USER_FILE, "a") as f:
+        f.write(f"{username},{password}\n")
+
+def validate_user(username, password):
+    try:
+        with open(USER_FILE, "r") as f:
+            for line in f:
+                stored_user, stored_pass = line.strip().split(",")
+                if stored_user == username and stored_pass == password:
+                    return True
+    except FileNotFoundError:
+        return False
+    return False
+
+# Routes
+@app.route("/")
+def home():
+    return redirect(url_for("login"))
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        username = request.form["username"]
+        password = request.form["password"]
+        save_user(username, password)
+        return " Registration successful! <a href='/login'>Login here</a>"
+    return render_template_string(register_html)
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        username = request.form["username"]
+        password = request.form["password"]
+        if validate_user(username, password):
+            return f"🎉 Welcome, {username}! Login successful."
+        else:
+            return " Invalid credentials. Try again."
+    return render_template_string(login_html)
+
+if __name__ == "__main__":
+    app.run(debug=True)
